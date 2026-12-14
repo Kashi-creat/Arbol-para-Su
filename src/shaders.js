@@ -67,7 +67,7 @@ void main(){
   float ch = 0.55 + 0.45 * sin(uTime * 2.2 + aBP.y);
   float wt = uTime - uWaveT;
   float wy = mix(-10.0, TOP + 10.0, wt / 2.6);
-  float wb = (wt > 0.0 && wt < 2.8) ? exp(-pow((position.y - wy) / 7.0, 2.0)) : 0.0;
+  float wb = (wt > 0.0 && wt < 2.8) ? exp(-((position.y - wy) / 7.0) * ((position.y - wy) / 7.0)) : 0.0;
   vColor = aCol;
   place(position, aBP.x * (1.0 + wb * 2.2), on * (ch + wb * 3.5));
 }`;
@@ -243,8 +243,8 @@ void main(){
   float band = smoothstep(0.08, 0.0, abs(uv.y + 0.05 + sin(uv.x * 6.0 + 1.0) * 0.06)) * 0.6;
   vec3 col = vC * (0.18 + 0.85 * dif) + vec3(1.0) * spec * 1.2 + vC * rim * 0.9 + vec3(1.0, 0.9, 0.7) * band * dif;
   col += vC * vGlow * (0.6 + 0.4 * sin(uTime * 3.0)) * 0.3;
-  col *= 1.0 - exp(-pow(uv.x / 0.3, 2.0)) * smoothstep(0.62, 0.95, uv.y) * 0.45;      // sombra de la tapita
-  col += gold * exp(-pow(uv.x / 0.22, 2.0)) * smoothstep(0.86, 0.97, uv.y) * 0.25;    // reflejo dorado
+  col *= 1.0 - exp(-(uv.x / 0.3) * (uv.x / 0.3)) * smoothstep(0.62, 0.95, uv.y) * 0.45;      // sombra de la tapita
+  col += gold * exp(-(uv.x / 0.22) * (uv.x / 0.22)) * smoothstep(0.86, 0.97, uv.y) * 0.25;    // reflejo dorado
   gl_FragColor = vec4(col, vA);
 }`;
 
@@ -304,6 +304,14 @@ void main(){
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
+
+// filtro de seguridad antes del brillo: si algún píxel sale inválido (NaN o infinito),
+// el bloom lo esparcía por toda la pantalla y se veía un parpadeo negro
+export const SANITIZE = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 32.0), 1.0); }',
+};
 
 // viñeta suave (igual que en el ramo, más liviana)
 export const VIGNETTE = {

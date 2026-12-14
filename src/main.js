@@ -57,6 +57,7 @@ const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.5, 4
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new ShaderPass(S.SANITIZE));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.5, 0.45, 0.72);
 composer.addPass(bloom);
 composer.addPass(new ShaderPass(S.VIGNETTE));
