@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#02040a">
+  <title>Feliz Navidad</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="./assets/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/cormorant-garamond-latin-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="intro">
+    <div class="card">
+      <div class="tree" aria-hidden="true">🎄</div>
+      <h1 id="iTitle"></h1>
+      <p id="iSub"></p>
+      <p id="spotHint">Dale play ▶ a la música para empezar</p>
+      <div id="spotSlot"></div>
+      <button id="go" type="button" disabled><span class="label">preparando el árbol…</span></button>
+      <button id="noMusic" type="button">o entrar sin música</button>
+    </div>
+  </div>
+  <div id="spotBox"><div id="spotEmbed"></div></div>
+
+  <div id="cine" aria-live="polite"></div>
+  <div id="orn">
+    <div class="card">
+      <video id="oVideo" playsinline webkit-playsinline muted loop preload="none"></video>
+      <img id="oPhoto" alt="" decoding="async">
+      <div id="oNum"></div>
+      <div id="oText" aria-live="polite"></div>
+      <div id="oSmall"></div>
+      <button id="oNext" type="button">Seguir subiendo ✨</button>
+    </div>
+  </div>
+  <div id="finalText"></div>
+  <div id="hint">Arrastrá para girar el árbol 🎄</div>
+  <button id="musicBtn" class="fab ghost" type="button" title="Música" aria-label="Música">🎵</button>
+  <button id="againBtn" class="fab ghost" type="button">Ver de nuevo ✨</button>
+  <div id="glFail">Este navegador no pudo abrir el árbol en 3D 😢<br>Probá con Safari o Chrome actualizados.</div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
