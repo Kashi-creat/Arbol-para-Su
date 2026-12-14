@@ -134,6 +134,7 @@ void main(){
 export const VS_TREE = /* glsl */`
 attribute vec3 aCol; attribute vec2 aMisc; attribute float aEmi; attribute vec2 aOcc; attribute float aRnd;
 uniform float uTime, uAssemble, uBreath, uSize, uMaxPt;
+uniform vec4 uOrn[N_ORN];
 varying vec3 vColor; varying vec3 vN; varying vec3 vView; varying vec2 vOcc; varying float vEmi; varying float vFly; varying float vTw;
 vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 void main(){
@@ -157,8 +158,11 @@ void main(){
   vN = normalize(normalMatrix * n); vView = normalize(-mv.xyz);
   // durante el vuelo solo se ve una parte (polvo, no una pared)
   float keep = step(fract(aRnd * 31.7), mix(1.0, 0.2, smoothstep(0.15, 0.85, f)));
+  // las agujas no atraviesan las esferas con recuerdo: les dejamos un hueco alrededor
+  float clear = 1.0;
+  for (int i = 0; i < N_ORN; i++) clear *= step(uOrn[i].w, distance(position, uOrn[i].xyz));
   float dz = -mv.z;
-  float s = aMisc.x * mix(1.0, 0.5, f) * keep * smoothstep(3.0, 8.0, dz);
+  float s = aMisc.x * mix(1.0, 0.5, f) * keep * smoothstep(3.0, 8.0, dz) * mix(1.0, clear, step(f, 0.01));
   gl_PointSize = clamp(uSize * s / max(dz, 0.01), 1.0, uMaxPt);
   gl_Position = projectionMatrix * mv;
   if (s < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -195,10 +199,11 @@ void main(){
 export const VS_ORN = /* glsl */`
 attribute vec3 iPos; attribute vec3 iCol; attribute vec2 iSG; // tamaño, brillo
 uniform float uFront, uOrnA;
-varying vec2 vUV; varying vec3 vC; varying float vGlow; varying float vA;
+varying vec2 vUV; varying vec3 vC; varying float vGlow; varying float vA; varying float vCz; varying float vR;
 void main(){
   vUV = position.xy;
   vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+  vCz = mv.z; vR = iSG.x / 1.26;
   mv.xy += position.xy * iSG.x;
   gl_Position = projectionMatrix * mv;
   vA = uOrnA * smoothstep(iPos.y - 8.0, iPos.y + 2.0, uFront);
@@ -206,11 +211,13 @@ void main(){
 }`;
 
 export const FS_ORN = /* glsl */`
-uniform float uTime;
-varying vec2 vUV; varying vec3 vC; varying float vGlow; varying float vA;
+uniform float uTime; uniform mat4 projectionMatrix;
+varying vec2 vUV; varying vec3 vC; varying float vGlow; varying float vA; varying float vCz; varying float vR;
 void main(){
   if (vA < 0.01) discard;
   vec2 uv = vUV * 1.26;
+  float zv = vCz + sqrt(max(0.0, 1.0 - dot(uv, uv))) * vR + (dot(uv, uv) > 1.0 ? 0.3 * vR : 0.0);
+  gl_FragDepth = ((projectionMatrix[2][2] * zv + projectionMatrix[3][2]) / -zv) * 0.5 + 0.5;
   vec3 L = normalize(vec3(-0.5, 0.7, 0.6));
   vec3 gold = vec3(1.0, 0.78, 0.38);
   // argollita arriba

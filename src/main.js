@@ -32,7 +32,7 @@ const later = (ms, f) => { timers.push({ at: clockMs + ms, f }); };
 function runTimers() {
   for (let i = 0; i < timers.length; i++) if (timers[i].at <= clockMs) { const t = timers.splice(i--, 1)[0]; t.f(); }
 }
-function cine(txt, ms) { const c = $('cine'); c.textContent = txt; c.classList.add('on'); later(ms, () => c.classList.remove('on')); }
+function cine(txt, ms) { const c = $('cine'); c.innerHTML = ''; const sp = document.createElement('span'); sp.textContent = txt; c.append(sp); c.classList.add('on'); later(ms, () => c.classList.remove('on')); }
 
 /* =========================================================
    Render
@@ -121,6 +121,7 @@ let tree = null;
 const treeU = {
   uTime: { value: 0 }, uAssemble: { value: 0 }, uBreath: { value: 0 }, uSize: { value: 165 }, uMaxPt: { value: 9 },
   uKey: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
+  uOrn: { value: [] },
 };
 const KEY_W = new THREE.Vector3(...KEY_LIGHT), RIM_W = new THREE.Vector3(0.2, 0.45, -1).normalize();
 const density = parseFloat(qp.get('d') || '1');
@@ -145,7 +146,7 @@ function addTree(b) {
   g.setAttribute('aEmi', new THREE.BufferAttribute(b.emi, 1));
   g.setAttribute('aOcc', new THREE.BufferAttribute(b.occ, 2));
   g.setAttribute('aRnd', new THREE.BufferAttribute(b.rnd, 1));
-  const m = new THREE.ShaderMaterial({ uniforms: treeU, vertexShader: S.VS_TREE, fragmentShader: S.FS_TREE });
+  const m = new THREE.ShaderMaterial({ uniforms: treeU, defines: { N_ORN: Math.max(1, ORN.length) }, vertexShader: S.VS_TREE, fragmentShader: S.FS_TREE });
   tree = new THREE.Points(g, m);
   tree.frustumCulled = false; tree.visible = false; tree.userData.count = b.count;
   scene.add(tree);
@@ -174,6 +175,7 @@ const ORN = CONFIG.esferas.map((e, i) => {
   const R = skirtR(y + 2) * 0.93;
   return { pos: [Math.cos(a) * R, y, Math.sin(a) * R], a, y, size: 2.6 + (1 - i / n) * 0.9, col: ORN_COLS[i % ORN_COLS.length], glow: 0, flashT: -1e9 };
 });
+treeU.uOrn.value = ORN.map((o) => new THREE.Vector4(o.pos[0], o.pos[1], o.pos[2], (o.size / 1.26) * 1.3));
 const DECOR = [];
 for (let tries = 0; DECOR.length < 46 && tries < 3000; tries++) {
   const y = BASE_F + 4 + rnd() * (TOP - BASE_F - 14), a = rnd() * TAU, R = skirtR(y + 1.5) * 0.9;
@@ -555,6 +557,7 @@ function stopClip() {
    ========================================================= */
 // altura hasta donde el árbol ya está armado (las esferas y luces aparecen detrás de ese frente)
 function frontFrom(asm) { return (((asm - 0.2) / 0.62 - 0.15) / 0.5 - 0.04) * 125; }
+let lastYaw = 0, yawU = 0; // ángulo acumulado: la aurora no salta al dar la vuelta
 const RX = new THREE.Vector3(), UY = new THREE.Vector3(), FWD = new THREE.Vector3();
 
 function update(rdt) {
@@ -603,7 +606,8 @@ function update(rdt) {
   RX.set(me[0], me[1], me[2]); UY.set(me[4], me[5], me[6]); FWD.set(-me[8], -me[9], -me[10]);
 
   /* uniforms */
-  skyU.uTime.value = time; skyU.uYaw.value = Math.atan2(FWD.z, FWD.x); skyU.uPitch.value = -FWD.y * 0.9;
+  const yaw = Math.atan2(FWD.z, FWD.x); let dy = yaw - lastYaw; dy -= TAU * Math.round(dy / TAU); lastYaw = yaw; yawU += dy;
+  skyU.uTime.value = time; skyU.uYaw.value = yawU; skyU.uPitch.value = -FWD.y * 0.9;
   skyU.uAur.value = (started ? aur : 0.35) * (1 + 1.3 * Math.exp(-Math.pow((time - aurT - 2.5) / 1.6, 2)));
   skyStarsU.uTime.value = time;
   snow.material.uniforms.uTime.value = time;
