@@ -527,7 +527,7 @@ $('againBtn').onclick = () => {
    ========================================================= */
 let actx = null, musicGain = null, clipSrc = null, clipToken = 0;
 const clipBuf = [];
-const vid = $('oVideo');
+const vid = $('oVideo'), clipBox = $('oClip');
 function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC || actx) return;
@@ -553,14 +553,15 @@ function duck(on) { if (musicGain) ramp(musicGain.gain, on ? 0.15 : 1, on ? 0.5 
 function playClip(i) {
   stopClip();
   const e = CONFIG.esferas[i];
-  if (!e.clip) { vid.classList.remove('on'); vid.removeAttribute('src'); return; }
+  if (!e.clip) { clipBox.classList.remove('on'); vid.removeAttribute('src'); return; }
   const token = clipToken;
-  // vaciamos el reproductor antes: si no, mostraba un instante el último cuadro del clip anterior
-  vid.removeAttribute('src'); vid.load();
-  vid.poster = `${e.clip}.jpg`; vid.src = `${e.clip}.mp4`; vid.muted = true; vid.loop = true;
-  vid.classList.add('on');
+  // portada del clip nuevo de fondo; el video aparece recién cuando el nuevo ya se está reproduciendo
+  clipBox.style.backgroundImage = `url("${e.clip}.jpg")`;
+  vid.src = `${e.clip}.mp4`; vid.muted = true; vid.loop = true;
+  clipBox.classList.add('on');
   const onPlaying = async () => {
     vid.removeEventListener('playing', onPlaying);
+    if (token === clipToken) vid.classList.add('ready');
     if (!actx || !clipBuf[i]) return;
     const buf = await clipBuf[i];
     if (!buf || token !== clipToken || vid.paused) return;
@@ -578,7 +579,10 @@ function playClip(i) {
 function stopClip() {
   clipToken++;
   if (clipSrc) { const { src, g } = clipSrc; clipSrc = null; ramp(g.gain, 0, 0.3); try { src.stop(actx.currentTime + 0.35); } catch {} duck(false); }
+  vid.classList.remove('ready');
   if (!vid.paused) vid.pause();
+  vid.removeAttribute('src'); vid.load(); // el reproductor queda vacío: el clip anterior no puede reaparecer
+  clipBox.style.backgroundImage = 'none';
 }
 
 /* =========================================================
@@ -782,7 +786,7 @@ document.addEventListener('visibilitychange', () => {
     lastFrame = 0; perfSince = performance.now() + 1500; perfSum = 0; perfN = 0;
     if (audio && started && !userMuted) audio.play().catch(() => {});
     if (actx) actx.resume().catch(() => {});
-    if (vid.classList.contains('on') && $('orn').classList.contains('on')) vid.play().catch(() => {});
+    if (clipBox.classList.contains('on') && $('orn').classList.contains('on')) vid.play().catch(() => {});
     rafId = requestAnimationFrame(frame);
   } else {
     if (audio) audio.pause();
