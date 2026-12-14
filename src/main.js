@@ -266,7 +266,7 @@ function buildTextTargets() {
 }
 
 /* ---------- fuegos artificiales ---------- */
-const NFW = 3000;
+const NFW = 4000;
 let fNext = 0;
 const fw = glowPoints([['position', new Float32Array(NFW * 3), 3], ['aCol', new Float32Array(NFW * 3), 3], ['aVel', new Float32Array(NFW * 3), 3], ['aTL', new Float32Array(NFW * 2).fill(-99), 2]], S.VS_FIREWORK, { uTime: { value: 0 } }, { base: 150 });
 const FW = [[1, 0.82, 0.4], [1, 0.35, 0.4], [0.45, 0.95, 0.7], [0.5, 0.7, 1], [1, 1, 1], [0.8, 0.55, 1]];
@@ -366,7 +366,7 @@ glc.addEventListener('pointermove', (e) => {
 glc.addEventListener('pointerup', (e) => {
   ptrs.delete(e.pointerId);
   if (moved < 8 && waitingTap) { waitingTap(); return; }
-  if (moved < 8 && orbit) tapOrn(e.clientX, e.clientY);
+  if (moved < 8 && orbit && !tapStar(e.clientX, e.clientY)) tapOrn(e.clientX, e.clientY);
 });
 glc.addEventListener('pointercancel', (e) => ptrs.delete(e.pointerId));
 glc.addEventListener('wheel', (e) => { e.preventDefault(); if (orbit) orbit.d = clamp(orbit.d * Math.exp(e.deltaY * 0.001), 70, 360); }, { passive: false });
@@ -452,6 +452,36 @@ function tapOrn(x, y) {
   activeOrn = best; showCard(best, 'Cerrar');
 }
 
+function showFinalText() {
+  $('finalText').innerHTML = ''; $('finalText').append(CONFIG.final.texto);
+  if (CONFIG.firma) { const f = document.createElement('div'); f.className = 'firma'; f.textContent = CONFIG.firma; $('finalText').append(f); }
+  $('finalText').classList.add('on');
+}
+function screenOf(p) { // posición en pantalla y píxeles por unidad a esa distancia
+  _v.set(p[0], p[1], p[2]).applyMatrix4(camera.matrixWorldInverse); if (_v.z > -1) return null;
+  const k = H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)) / -_v.z;
+  _v.set(p[0], p[1], p[2]).project(camera);
+  return { x: (_v.x * 0.5 + 0.5) * W, y: (-_v.y * 0.5 + 0.5) * H, k };
+}
+// modo libre: tocar la estrella → latido, anillo de luz, fuegos, ola de luz por el árbol y el mensaje de nuevo
+let starTapT = -99, finalTok = 0;
+function tapStar(x, y) {
+  const sp = screenOf([0, STAR_Y, 0]);
+  if (!sp || Math.hypot(x - sp.x, y - sp.y) > Math.max(40, STAR_R * sp.k * 1.3)) return false;
+  const time = now() / 1000;
+  if (time - starTapT < 3) return true; // pausa entre toques: no se satura
+  starTapT = time;
+  hideCard();
+  evTimer = Math.max(evTimer, 9);           // las animaciones automáticas esperan
+  if (time - pulseT > 1.6) pulseT = time;   // si ya estaba latiendo, no se reinicia de golpe
+  if (time - waveT > 2.8) waveT = time + 0.4;
+  for (let k = 0; k < 4; k++) later(250 + k * 320, () => { const a = rnd() * TAU; firework([Math.cos(a) * 30, STAR_Y + 8 + rnd() * 26, Math.sin(a) * 30], now() / 1000, k % 2 === 0); });
+  showFinalText();
+  const tok = ++finalTok;
+  later(7000, () => { if (tok === finalTok) $('finalText').classList.remove('on'); });
+  return true;
+}
+
 function toStar() {
   const ang = Math.atan2(eye[2], eye[0]) + 0.9, d = PORT ? 62 : 46;
   const view = () => ({ e: [Math.cos(ang) * d, STAR_Y + 3, Math.sin(ang) * d], t: [0, STAR_Y, 0] });
@@ -470,18 +500,14 @@ function burst(ang) {
   fontsReady.then(buildTextTargets);
   later(700, () => { textOn = true; textFadeT = 0; });
   fwTimer = 1.2;
-  later(6500, () => {
-    $('finalText').innerHTML = ''; $('finalText').append(CONFIG.final.texto);
-    if (CONFIG.firma) { const f = document.createElement('div'); f.className = 'firma'; f.textContent = CONFIG.firma; $('finalText').append(f); }
-    $('finalText').classList.add('on');
-  });
+  later(6500, showFinalText);
   later(9500, () => {
     // el texto se desvanece, la estrella se vuelve a armar y la cámara se aleja para ver todo el árbol
     textFadeT = now(); starBurst = -1; starAppear = now(); finale = false;
     const D = PORT ? 270 : 205;
     moveTo(() => camAt(ang + 0.5, 66, D, 58), 4.5, () => {
       orbit = { a: ang + 0.5, y: 66, d: D, look: 58, va: 0, t0: now() }; lockFn = null; evTimer = 2.5;
-      $('againBtn').classList.add('on'); $('hint').textContent = 'Girá el árbol y tocá las esferas ✨'; $('hint').classList.add('on');
+      $('againBtn').classList.add('on'); $('hint').textContent = 'Girá el árbol y tocá las esferas o la estrella ✨'; $('hint').classList.add('on');
       later(6000, () => $('hint').classList.remove('on'));
     });
     later(9000, () => $('finalText').classList.remove('on'));
@@ -529,6 +555,8 @@ function playClip(i) {
   const e = CONFIG.esferas[i];
   if (!e.clip) { vid.classList.remove('on'); vid.removeAttribute('src'); return; }
   const token = clipToken;
+  // vaciamos el reproductor antes: si no, mostraba un instante el último cuadro del clip anterior
+  vid.removeAttribute('src'); vid.load();
   vid.poster = `${e.clip}.jpg`; vid.src = `${e.clip}.mp4`; vid.muted = true; vid.loop = true;
   vid.classList.add('on');
   const onPlaying = async () => {
@@ -793,6 +821,7 @@ if (qp.has('debug')) {
 // para pruebas: avanzar la historia sin depender del tiempo real
 window.__app = {
   start: startShow, step(sec) { for (let i = 0; i < Math.round(sec / 0.05); i++) update(0.05); },
-  tap: () => waitingTap && waitingTap(), next: () => $('oNext').click(), clip: () => ({ playing: !vid.paused, src: vid.getAttribute('src'), sound: !!clipSrc, ctx: actx && actx.state }),
+  tap: () => waitingTap && waitingTap(), next: () => $('oNext').click(), starXY: () => screenOf([0, STAR_Y, 0]), final: () => $('finalText').classList.contains('on'),
+  clip: () => ({ playing: !vid.paused, src: vid.getAttribute('src'), sound: !!clipSrc, ctx: actx && actx.state }),
   state: () => ({ step, started, shot: !!shot, orbit: !!orbit, front, T: (now() - T0) / 1000 }),
 };
