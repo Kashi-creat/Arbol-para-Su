@@ -2,7 +2,7 @@
 export const CONFIG = {
   nombre: 'Caterine',
   titulo: 'Una Navidad para mi mejor amiga',
-  subtitulo: 'Un árbol con nuestros recuerdos en cada esfera',
+  subtitulo: 'Un árbol con recuerdos de cada momento',
   firma: '— Con cariño, Kashi',
 
   // 🎵 música (elegí una):
@@ -13,8 +13,8 @@ export const CONFIG = {
   spotify: '',
 
   // la frase que aparece al principio, con el árbol a lo lejos
-  inicio: 'Dicen que hay un árbol que une a todos los mundos…',
-  raices: '…y que sus raíces guardan todo lo que nos importa.',
+  inicio: 'Hay un árbol que conecta mundos…',
+  raices: '…pero este lleva nuestros recuerdos.',
 
   // 🎄 ESFERAS: una por cada parada de la cámara (de abajo hacia arriba), cada una con un recuerdo.
   // clip = ruta base del clip, sin extensión (usa .mp4 para el video, .m4a para el sonido y .jpg de portada)
